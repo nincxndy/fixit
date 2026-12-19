@@ -5,8 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#10233f">
   <title>School Fix-It Reporter | ระบบแจ้งซ่อมโรงเรียน</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <style>
     :root {
       --navy:#10233f; --navy-2:#183456; --gold:#d7ad53; --gold-light:#f5e8c7;
@@ -34,13 +32,28 @@
     .stat-top{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:13px}
     .stat-icon{width:34px;height:34px;border-radius:10px;background:#f7f0df;color:#8a6825;display:grid;place-items:center;font-weight:800}
     .stat strong{display:block;font-size:29px;color:var(--navy);margin-top:7px}
-    .columns{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;align-items:start}
+    .columns{display:block;max-width:760px;margin:0 auto}
     .card{background:white;border:1px solid var(--line);border-radius:14px;padding:19px;box-shadow:0 3px 12px #10233f08;min-width:0}
     .card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
     .card h3{margin:0;color:var(--navy);font-size:17px}
     .hint{font-size:12px;color:var(--muted);margin:5px 0 12px}
-    #map{height:390px;border-radius:11px;border:1px solid var(--line);z-index:1}
-    .coords{font-size:12px;color:var(--muted);margin:9px 0 0;word-break:break-word}
+    .upload{border:2px dashed #cbd4df;border-radius:10px;padding:16px;text-align:center;background:#fafbfc}
+    .upload-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+    .upload small{display:block;color:var(--muted);margin-top:8px;font-size:12px}
+    .previews{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:9px;margin-top:12px}
+    .thumb{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+    .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+    .thumb button{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:#000b;color:#fff;font-size:14px;line-height:1;padding:0}
+    .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;margin-top:8px}
+    .gallery img{width:100%;height:80px;max-height:none;margin:0;cursor:zoom-in;object-fit:cover;border-radius:8px}
+    .fix{margin-top:10px;padding:10px;border-radius:9px;background:#f1faf5;border:1px solid #cfe8d9;font-size:12px;line-height:1.55}
+    .fix b{color:#17633f}
+    .modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:9000;padding:16px}
+    .modal-box{background:#fff;border-radius:14px;padding:20px;width:100%;max-width:480px;max-height:92vh;overflow:auto}
+    .modal-box h3{margin:0 0 4px;color:var(--navy)}
+    .modal-actions{display:flex;gap:9px;justify-content:flex-end;margin-top:14px}
+    .lightbox{position:fixed;inset:0;background:#000d;display:none;align-items:center;justify-content:center;z-index:10000;padding:20px;cursor:zoom-out}
+    .lightbox img{max-width:100%;max-height:100%;border-radius:8px}
     .field{margin:0 0 13px}
     label{display:block;font-weight:650;font-size:13px;margin-bottom:6px;color:#344256}
     input,select,textarea{width:100%;border:1px solid #d6dde6;border-radius:8px;padding:10px 11px;background:#fff;color:var(--ink);outline:none}
@@ -69,15 +82,14 @@
     .desc{font-size:13px;line-height:1.55;white-space:pre-wrap;margin:9px 0}
     .status{display:inline-block;border-radius:99px;padding:4px 9px;font-size:11px;font-weight:700;white-space:nowrap}
     .pending{background:#fff2d6;color:#805b12}.working{background:#e7efff;color:#28548d}.done{background:#e3f5eb;color:#17633f}
-    .report img{width:100%;max-height:180px;object-fit:cover;border-radius:8px;margin-top:8px}
-    .report-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:11px}
+        .report-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:11px}
     .report-actions select{flex:1;min-width:135px;padding:8px;font-size:12px}
     .report-actions button{padding:8px 10px;font-size:12px}
     .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:28px;border:1px dashed #cbd4df;border-radius:10px}
     .footer{text-align:center;color:#7a8492;font-size:12px;padding:22px}
     .toast{position:fixed;right:18px;bottom:18px;background:var(--navy);color:white;padding:12px 16px;border-radius:9px;box-shadow:0 8px 30px #0002;z-index:9999;display:none;max-width:330px}
-    @media(max-width:850px){.columns{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
-    @media(max-width:560px){main{padding:0 12px 30px}.topbar{padding:17px 14px}.admin-pill{display:none}.intro{display:block}.stats{gap:9px}.stat{padding:12px}.stat strong{font-size:24px}.card{padding:14px}#map{height:320px}.report-list{grid-template-columns:1fr}.two{grid-template-columns:1fr}}
+    @media(max-width:850px){.stats{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:560px){main{padding:0 12px 30px}.topbar{padding:17px 14px}.admin-pill{display:none}.intro{display:block}.stats{gap:9px}.stat{padding:12px}.stat strong{font-size:24px}.card{padding:14px}.report-list{grid-template-columns:1fr}.two{grid-template-columns:1fr}}
   </style>
 </head>
 <body>
@@ -98,7 +110,7 @@
   <section class="intro">
     <div>
       <h2>ศูนย์รับแจ้งปัญหาโรงเรียน</h2>
-      <p>เลือกตำแหน่งบนแผนที่ กรอกรายละเอียด และติดตามความคืบหน้า</p>
+      <p>กรอกรายละเอียด แนบรูปภาพ และติดตามความคืบหน้า</p>
     </div>
   </section>
 
@@ -111,19 +123,15 @@
 
   <section class="columns">
     <div class="card">
-      <div class="card-head"><h3>01 · แผนที่โรงเรียน</h3><button type="button" class="btn btn-outline" id="locateBtn">ใช้ตำแหน่งฉัน</button></div>
-      <p class="hint">คลิกบนแผนที่เพื่อปักหมุดจุดที่พบปัญหา หมุดสีทองคือจุดที่กำลังเลือก</p>
-      <div id="map" aria-label="แผนที่สำหรับเลือกตำแหน่ง"></div>
-      <p class="coords" id="coordinates">ยังไม่ได้เลือกตำแหน่ง — คลิกบนแผนที่เพื่อปักหมุด</p>
-      <div class="notice">หมายเหตุ: แผนที่ใช้ OpenStreetMap ต้องเชื่อมต่ออินเทอร์เน็ต และควรเปลี่ยนพิกัดเริ่มต้นให้ตรงกับโรงเรียนของคุณ</div>
-    </div>
-
-    <div class="card">
-      <div class="card-head"><h3>02 · แบบฟอร์มแจ้งปัญหา</h3></div>
+      <div class="card-head"><h3>01 · แบบฟอร์มแจ้งปัญหา</h3></div>
       <form id="reportForm">
         <div class="field">
           <label for="reporter">ชื่อผู้แจ้ง *</label>
           <input id="reporter" maxlength="80" required placeholder="เช่น เด็กชายสมชาย ใจดี">
+        </div>
+        <div class="field">
+          <label for="contact">ข้อมูลติดต่อ (เบอร์โทร / LINE ID / อีเมล) *</label>
+          <input id="contact" maxlength="100" required placeholder="เช่น 081-234-5678 หรือ LINE: somchai">
         </div>
         <div class="field">
           <label for="place">อาคาร / สถานที่ *</label>
@@ -148,8 +156,17 @@
           <textarea id="description" maxlength="1000" required placeholder="อธิบายสิ่งที่ชำรุดและผลกระทบที่พบ"></textarea>
         </div>
         <div class="field">
-          <label for="photo">รูปภาพประกอบ (ไม่เกิน 1.5 MB)</label>
-          <input id="photo" type="file" accept="image/*">
+          <label>รูปภาพประกอบ (สูงสุด 5 รูป)</label>
+          <div class="upload">
+            <div class="upload-btns">
+              <button type="button" class="btn btn-outline" id="pickBtn">🖼 เลือกรูปจากเครื่อง</button>
+              <button type="button" class="btn btn-outline" id="camBtn">📷 ถ่ายรูป</button>
+            </div>
+            <small id="photoInfo">ยังไม่ได้เลือกรูป · ระบบจะย่อขนาดรูปให้อัตโนมัติ</small>
+            <input id="photo" type="file" accept="image/*" multiple hidden>
+            <input id="photoCam" type="file" accept="image/*" capture="environment" hidden>
+          </div>
+          <div class="previews" id="previews"></div>
         </div>
         <button class="btn btn-gold submit" type="submit">ส่งข้อมูลแจ้งปัญหา</button>
       </form>
@@ -158,7 +175,7 @@
   </section>
 
   <section class="card list-card">
-    <div class="card-head"><h3>03 · รายการแจ้งปัญหา</h3><button class="btn btn-outline" id="exportBtn" type="button">ส่งออก CSV</button></div>
+    <div class="card-head"><h3>02 · รายการแจ้งปัญหา</h3><button class="btn btn-outline" id="exportBtn" type="button">ส่งออก CSV</button></div>
     <div class="toolbar">
       <input id="searchInput" type="search" placeholder="ค้นหาสถานที่ ประเภท หรือรายละเอียด...">
       <select id="statusFilter" aria-label="กรองตามสถานะ">
@@ -172,24 +189,44 @@
   </section>
   <div class="footer">School Fix-It Reporter · ระบบต้นแบบสำหรับโรงเรียน</div>
 </main>
+<div id="fixModal" class="modal">
+  <div class="modal-box">
+    <h3>รายงานผลการซ่อม</h3>
+    <p class="hint">กรุณาถ่ายรูปหลังซ่อมเสร็จ เพื่อเป็นหลักฐานการทำงาน</p>
+    <div class="field"><label for="fixTech">ชื่อช่าง / ผู้ดำเนินการ *</label><input id="fixTech" maxlength="80"></div>
+    <div class="field"><label for="fixNote">รายละเอียดการซ่อม</label><textarea id="fixNote" maxlength="500" placeholder="เช่น เปลี่ยนหลอดไฟ 2 หลอด"></textarea></div>
+    <div class="field">
+      <label>รูปหลังซ่อม * (สูงสุด 5 รูป)</label>
+      <div class="upload">
+        <div class="upload-btns">
+          <button type="button" class="btn btn-outline" id="fixPick">🖼 เลือกรูป</button>
+          <button type="button" class="btn btn-outline" id="fixCam">📷 ถ่ายรูป</button>
+        </div>
+        <input id="fixFile" type="file" accept="image/*" multiple hidden>
+        <input id="fixFileCam" type="file" accept="image/*" capture="environment" hidden>
+      </div>
+      <div class="previews" id="fixPreviews"></div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-outline" id="fixCancel">ยกเลิก</button>
+      <button type="button" class="btn btn-gold" id="fixConfirm">บันทึกว่าซ่อมเสร็จ</button>
+    </div>
+  </div>
+</div>
+<div id="lightbox" class="lightbox"><img alt=""></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-  integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
 (() => {
   "use strict";
 
-  // แก้พิกัดนี้ให้เป็นจุดกึ่งกลางโรงเรียน (latitude, longitude)
-  const SCHOOL_CENTER = [9.507347, 99.997706];
   const STORAGE_KEY = "schoolFixItReports_v2";
-  const MAX_IMAGE_BYTES = 1.5 * 1024 * 1024;
+  const MAX_PHOTOS = 5;
+  const MAX_DIM = 1280;
   const STATUSES = ["รอดำเนินการ", "กำลังดำเนินการ", "ดำเนินการเสร็จแล้ว"];
 
   const $ = (id) => document.getElementById(id);
-  let selectedPoint = null;
-  let selectionMarker = null;
-  let reportMarkers = [];
+  let pendingPhotos = [];
   let reports = loadReports();
 
   function loadReports() {
@@ -227,54 +264,11 @@
     return "pending";
   }
 
-  const map = L.map("map").setView(SCHOOL_CENTER, 17);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-  }).addTo(map);
-
-  map.on("click", event => choosePoint(event.latlng.lat, event.latlng.lng));
-  function choosePoint(lat, lng) {
-    selectedPoint = { lat, lng };
-    if (selectionMarker) map.removeLayer(selectionMarker);
-    selectionMarker = L.marker([lat, lng]).addTo(map)
-      .bindPopup("<strong>ตำแหน่งที่เลือก</strong>").openPopup();
-    $("coordinates").textContent = `พิกัดที่เลือก: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
-  }
-
-  $("locateBtn").addEventListener("click", () => {
-    if (!navigator.geolocation) return toast("เบราว์เซอร์นี้ไม่รองรับการระบุตำแหน่ง");
-    navigator.geolocation.getCurrentPosition(
-      pos => {
-        const { latitude, longitude } = pos.coords;
-        map.setView([latitude, longitude], 19);
-        choosePoint(latitude, longitude);
-      },
-      () => toast("ไม่สามารถระบุตำแหน่งได้ โปรดอนุญาตการเข้าถึงตำแหน่งหรือคลิกแผนที่แทน"),
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
-  });
-
   function updateStats() {
     $("totalCount").textContent = reports.length;
     $("pendingCount").textContent = reports.filter(r => r.status === STATUSES[0]).length;
     $("workingCount").textContent = reports.filter(r => r.status === STATUSES[1]).length;
     $("doneCount").textContent = reports.filter(r => r.status === STATUSES[2]).length;
-  }
-
-  function updateMap() {
-    reportMarkers.forEach(marker => map.removeLayer(marker));
-    reportMarkers = [];
-    reports.forEach(report => {
-      if (!Number.isFinite(report.lat) || !Number.isFinite(report.lng)) return;
-      const marker = L.marker([report.lat, report.lng]).addTo(map);
-      marker.bindPopup(
-        `<strong>${escapeHTML(report.place)}</strong><br>` +
-        `${escapeHTML(report.category)}<br>` +
-        `สถานะ: ${escapeHTML(report.status)}`
-      );
-      reportMarkers.push(marker);
-    });
   }
 
   function renderReports() {
@@ -297,11 +291,14 @@
     filtered.forEach(r => {
       const article = document.createElement("article");
       article.className = "report";
-      const image = r.photo ? `<img src="${r.photo}" alt="ภาพประกอบการแจ้งปัญหา">` : "";
+      const pics = Array.isArray(r.photos) ? r.photos : (r.photo ? [r.photo] : []);
+      const image = pics.length ? `<div class="gallery">${pics.map(p => `<img src="${p}" alt="ภาพประกอบการแจ้งปัญหา">`).join("")}</div>` : "";
       const options = STATUSES.map(s =>
         `<option value="${escapeHTML(s)}" ${r.status === s ? "selected" : ""}>${escapeHTML(s)}</option>`
       ).join("");
 
+      const fixPics = r.fix && Array.isArray(r.fix.photos) ? r.fix.photos : [];
+      const fixHTML = (r.fix && r.status === STATUSES[2]) ? `<div class="fix"><b>รายงานการซ่อม</b><br>ผู้ดำเนินการ: ${escapeHTML(r.fix.technician)}<br>${r.fix.note ? escapeHTML(r.fix.note) + "<br>" : ""}วันที่: ${escapeHTML(r.fix.date)}${fixPics.length ? `<div class="gallery">${fixPics.map(p => `<img src="${p}" alt="รูปหลังซ่อม">`).join("")}</div>` : ""}</div>` : "";
       article.innerHTML = `
         <div class="report-top">
           <h4>${escapeHTML(r.place)}</h4>
@@ -310,11 +307,10 @@
         <div class="meta">${escapeHTML(r.category)} · ความเร่งด่วน: ${escapeHTML(r.urgency)}</div>
         <p class="desc">${escapeHTML(r.description)}</p>
         ${image}
-        <div class="meta">ผู้แจ้ง: ${escapeHTML(r.reporter)}<br>วันที่: ${escapeHTML(r.date)}</div>
-        <div class="meta">พิกัด: ${Number(r.lat).toFixed(5)}, ${Number(r.lng).toFixed(5)}</div>
+        <div class="meta">ผู้แจ้ง: ${escapeHTML(r.reporter)}<br>ติดต่อ: ${escapeHTML(r.contact || "-")}<br>วันที่: ${escapeHTML(r.date)}</div>
+        ${fixHTML}
         <div class="report-actions">
           <select aria-label="เปลี่ยนสถานะรายการ ${escapeHTML(r.place)}" data-status-id="${r.id}">${options}</select>
-          <button type="button" class="btn btn-outline" data-map-id="${r.id}">ดูบนแผนที่</button>
           <button type="button" class="btn btn-danger" data-delete-id="${r.id}">ลบ</button>
         </div>`;
       container.appendChild(article);
@@ -324,24 +320,24 @@
       select.addEventListener("change", () => {
         const report = reports.find(r => String(r.id) === select.dataset.statusId);
         if (!report) return;
+        if (select.value === STATUSES[2]) {
+          // ต้องมีรายงานพร้อมรูปหลังซ่อมก่อนปิดงาน
+          select.value = report.status;
+          openFix(report);
+          return;
+        }
         const previous = report.status;
         report.status = select.value;
-        if (!persist()) { report.status = previous; return; }
+        if (!persist()) { report.status = previous; }
         refresh();
         toast("อัปเดตสถานะเรียบร้อย");
       });
     });
-    container.querySelectorAll("[data-map-id]").forEach(button => {
-      button.addEventListener("click", () => {
-        const r = reports.find(item => String(item.id) === button.dataset.mapId);
-        if (r) {
-          map.setView([r.lat, r.lng], 19);
-          const marker = reportMarkers.find(m => {
-            const p = m.getLatLng();
-            return Math.abs(p.lat-r.lat)<0.0000001 && Math.abs(p.lng-r.lng)<0.0000001;
-          });
-          if (marker) marker.openPopup();
-        }
+    container.querySelectorAll(".gallery img").forEach(img => {
+      img.addEventListener("click", () => {
+        const lb = $("lightbox");
+        lb.querySelector("img").src = img.src;
+        lb.style.display = "flex";
       });
     });
     container.querySelectorAll("[data-delete-id]").forEach(button => {
@@ -360,41 +356,121 @@
   function refresh() {
     updateStats();
     renderReports();
-    updateMap();
   }
 
-  function readImage(file) {
+  let fixTarget = null;
+  let fixPhotos = [];
+  function renderFixPreviews() {
+    $("fixPreviews").innerHTML = fixPhotos.map((p, i) =>
+      `<div class="thumb"><img src="${p}" alt="รูปหลังซ่อม ${i + 1}"><button type="button" data-fx="${i}" aria-label="ลบรูป">×</button></div>`).join("");
+    $("fixPreviews").querySelectorAll("[data-fx]").forEach(b => b.addEventListener("click", () => {
+      fixPhotos.splice(Number(b.dataset.fx), 1);
+      renderFixPreviews();
+    }));
+  }
+  function openFix(report) {
+    fixTarget = report;
+    fixPhotos = [];
+    $("fixTech").value = "";
+    $("fixNote").value = "";
+    renderFixPreviews();
+    $("fixModal").style.display = "flex";
+  }
+  function closeFix() { $("fixModal").style.display = "none"; fixTarget = null; }
+  async function addFixFiles(fileList) {
+    for (const file of Array.from(fileList).filter(f => f.type.startsWith("image/"))) {
+      if (fixPhotos.length >= MAX_PHOTOS) { toast(`แนบรูปได้สูงสุด ${MAX_PHOTOS} รูป`); break; }
+      try { fixPhotos.push(await compressImage(file)); } catch { toast("ไม่สามารถอ่านรูปภาพได้"); }
+    }
+    renderFixPreviews();
+  }
+  $("fixPick").addEventListener("click", () => $("fixFile").click());
+  $("fixCam").addEventListener("click", () => $("fixFileCam").click());
+  ["fixFile", "fixFileCam"].forEach(id => $(id).addEventListener("change", async e => {
+    await addFixFiles(e.target.files);
+    e.target.value = "";
+  }));
+  $("fixCancel").addEventListener("click", closeFix);
+  $("fixConfirm").addEventListener("click", () => {
+    if (!fixTarget) return;
+    const technician = $("fixTech").value.trim();
+    if (!technician) return toast("กรุณากรอกชื่อช่าง / ผู้ดำเนินการ");
+    if (!fixPhotos.length) return toast("กรุณาแนบรูปหลังซ่อมอย่างน้อย 1 รูป");
+    const prevStatus = fixTarget.status, prevFix = fixTarget.fix;
+    fixTarget.status = STATUSES[2];
+    fixTarget.fix = { technician, note: $("fixNote").value.trim(), photos: fixPhotos.slice(), date: new Date().toLocaleString("th-TH") };
+    if (!persist()) { fixTarget.status = prevStatus; fixTarget.fix = prevFix; return; }
+    closeFix();
+    refresh();
+    toast("บันทึกรายงานการซ่อมเรียบร้อย");
+  });
+
+  $("lightbox").addEventListener("click", () => $("lightbox").style.display = "none");
+
+  // อ่านและย่อรูป เพื่อให้เก็บใน localStorage ได้
+  function compressImage(file) {
     return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = () => reject(new Error("อ่านรูปภาพไม่สำเร็จ"));
-      reader.readAsDataURL(file);
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, MAX_DIM / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        resolve(canvas.toDataURL("image/jpeg", 0.72));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("อ่านรูปภาพไม่สำเร็จ")); };
+      img.src = url;
     });
   }
 
-  $("reportForm").addEventListener("submit", async event => {
-    event.preventDefault();
-    if (!selectedPoint) return toast("กรุณาคลิกเลือกตำแหน่งบนแผนที่ก่อนส่งข้อมูล");
+  function renderPreviews() {
+    $("previews").innerHTML = pendingPhotos.map((p, i) =>
+      `<div class="thumb"><img src="${p}" alt="รูปที่ ${i + 1}"><button type="button" data-remove="${i}" aria-label="ลบรูป">×</button></div>`
+    ).join("");
+    $("previews").querySelectorAll("[data-remove]").forEach(b => b.addEventListener("click", () => {
+      pendingPhotos.splice(Number(b.dataset.remove), 1);
+      renderPreviews();
+    }));
+    $("photoInfo").textContent = pendingPhotos.length
+      ? `เลือกแล้ว ${pendingPhotos.length}/${MAX_PHOTOS} รูป`
+      : "ยังไม่ได้เลือกรูป · ระบบจะย่อขนาดรูปให้อัตโนมัติ";
+  }
 
-    const file = $("photo").files[0];
-    let photo = "";
-    if (file) {
-      if (!file.type.startsWith("image/")) return toast("กรุณาเลือกไฟล์รูปภาพเท่านั้น");
-      if (file.size > MAX_IMAGE_BYTES) return toast("รูปภาพต้องมีขนาดไม่เกิน 1.5 MB");
-      try { photo = await readImage(file); }
-      catch { return toast("ไม่สามารถอ่านรูปภาพได้"); }
+  async function addFiles(fileList) {
+    const files = Array.from(fileList).filter(f => f.type.startsWith("image/"));
+    if (!files.length) return toast("กรุณาเลือกไฟล์รูปภาพเท่านั้น");
+    for (const file of files) {
+      if (pendingPhotos.length >= MAX_PHOTOS) { toast(`แนบรูปได้สูงสุด ${MAX_PHOTOS} รูป`); break; }
+      try { pendingPhotos.push(await compressImage(file)); }
+      catch { toast("ไม่สามารถอ่านรูปภาพได้"); }
     }
+    renderPreviews();
+  }
 
+  $("pickBtn").addEventListener("click", () => $("photo").click());
+  $("camBtn").addEventListener("click", () => $("photoCam").click());
+  ["photo", "photoCam"].forEach(id => $(id).addEventListener("change", async e => {
+    await addFiles(e.target.files);
+    e.target.value = "";
+  }));
+
+  $("reportForm").addEventListener("submit", event => {
+    event.preventDefault();
     const report = {
       id: String(Date.now()) + Math.random().toString(16).slice(2, 7),
       reporter: $("reporter").value.trim(),
+      contact: $("contact").value.trim(),
       place: $("place").value.trim(),
       category: $("category").value,
       urgency: $("urgency").value,
       description: $("description").value.trim(),
-      lat: selectedPoint.lat,
-      lng: selectedPoint.lng,
-      photo,
+      photos: pendingPhotos.slice(),
       status: STATUSES[0],
       date: new Date().toLocaleString("th-TH")
     };
@@ -405,10 +481,8 @@
     }
     refresh();
     event.target.reset();
-    selectedPoint = null;
-    if (selectionMarker) map.removeLayer(selectionMarker);
-    selectionMarker = null;
-    $("coordinates").textContent = "ยังไม่ได้เลือกตำแหน่ง — คลิกบนแผนที่เพื่อปักหมุด";
+    pendingPhotos = [];
+    renderPreviews();
     toast("ส่งข้อมูลแจ้งปัญหาเรียบร้อยแล้ว");
   });
 
@@ -418,11 +492,11 @@
 
   $("exportBtn").addEventListener("click", () => {
     if (!reports.length) return toast("ยังไม่มีข้อมูลสำหรับส่งออก");
-    const columns = ["id","reporter","place","category","urgency","description","lat","lng","status","date"];
+    const columns = ["id","reporter","contact","place","category","urgency","description","status","date","fixTechnician","fixNote","fixDate"];
     const csvCell = value => `"${String(value ?? "").replace(/"/g, '""')}"`;
     const csv = "\uFEFF" + [
       columns.join(","),
-      ...reports.map(r => columns.map(key => csvCell(r[key])).join(","))
+      ...reports.map(r => columns.map(key => csvCell(key === "fixTechnician" ? r.fix?.technician : key === "fixNote" ? r.fix?.note : key === "fixDate" ? r.fix?.date : r[key])).join(","))
     ].join("\r\n");
     const blob = new Blob([csv], {type:"text/csv;charset=utf-8;"});
     const url = URL.createObjectURL(blob);
